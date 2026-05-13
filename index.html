@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Algorithm Visualizer (Interactive C++ & AI)</title>
+  <style>
+    :root {
+      --bg-color: #0f0f0f;
+      --bg-alt: #161616;
+      --sidebar-bg: #1a1a1a;
+      --accent: #00ffcc;
+      --text-primary: #ffffff;
+      --text-secondary: #a0a0a0;
+      --bar-default: #e0e0e0;
+      --bar-compare: #f1c40f;
+      --bar-swap: #e74c3c;
+      --bar-sorted: #2ecc71;
+      --bar-target: #3498db;
+      --font-mono: 'Courier New', Courier, monospace;
+      --font-sans: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    html {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg-color);
+      color: var(--text-primary);
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      overflow: hidden;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #444;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #555;
+    }
+
+    .sidebar {
+      width: 250px;
+      min-width: 250px;
+      background-color: var(--sidebar-bg);
+      border-right: 1px solid #333;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 0;
+      overflow-y: auto;
+    }
+
+    .sidebar h2 {
+      color: var(--accent);
+      padding: 0 20px;
+      font-size: 1.2rem;
+      margin-top: 0;
+      margin-bottom: 20px;
+      letter-spacing: 1px;
+      font-family: var(--font-mono);
+    }
+
+    .category {
+      margin-bottom: 20px;
+    }
+
+    .category-title {
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      padding: 5px 20px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: bold;
+    }
+
+    .algo-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: none;
+      border: none;
+      color: var(--text-primary);
+      padding: 10px 20px;
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, padding-left 0.2s;
+    }
+
+    .algo-btn:hover,
+    .algo-btn.active {
+      background-color: #333;
+      color: var(--accent);
+      border-left: 4px solid var(--accent);
+      padding-left: 16px;
+    }
+
+    .main-content {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-width: 0;
+    }
+
+    .controls {
+      padding: 15px 20px;
+      background-color: var(--bg-color);
+      border-bottom: 1px solid #333;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      align-items: flex-end;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .input-group label {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      background-color: #1a1a1a;
+      border: 1px solid #444;
+      color: white;
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      outline: none;
+      width: 200px;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus {
+      border-color: var(--accent);
+    }
+
+    #targetInput {
+      width: 80px;
+    }
+
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 150px;
+      background: transparent;
+    }
+
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      margin-top: -6px;
+    }
+
+    input[type=range]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 4px;
+      cursor: pointer;
+      background: #444;
+      border-radius: 2px;
+    }
+
+    button.action-btn {
+      background-color: var(--accent);
+      color: #000;
+      border: none;
+      padding: 9px 20px;
+      font-family: var(--font-mono);
+      font-weight: bold;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: box-shadow 0.2s, opacity 0.2s;
+      height: 35px;
+    }
+
+    button.action-btn:hover:not(:disabled) {
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    button.action-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .legend {
+      display: flex;
+      gap: 15px;
+      padding: 10px 20px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      background-color: var(--bg-alt);
+      border-bottom: 1px solid #333;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+    }
+
+    /* Subdivided Center Stage */
+    .center-stage {
+      flex-grow: 1;
+      display: flex;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* Visualizer Left Pane */
+    .visualization-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-color);
+      min-height: 0;
+    }
+
+    .visualization {
+      flex-grow: 1;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      padding: 30px;
+      gap: 6px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      min-height: 0;
+    }
+
+    .bar-container {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .bar {
+      width: 40px;
+      background-color: var(--bar-default);
+      transition: height 0.1s, background-color 0.1s;
+      border-radius: 4px 4px 0 0;
+    }
+
+    .bar-val {
+      margin-top: 5px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+    }
+
+    /* Info Area (Bottom of Visualizer Pane) */
+    .info-area {
+      padding: 15px 20px;
+      background-color: var(--sidebar-bg);
+      border-top: 1px solid #333;
+      display: flex;
+      justify-content: space-between;
+      min-height: 80px;
+    }
+
+    .description {
+      max-width: 65%;
+    }
+
+    .description h3 {
+      margin-top: 0;
+      color: var(--accent);
+      margin-bottom: 5px;
+    }
+
+    .description p {
+      margin: 0;
+      font-size: 0.85rem;
+      line-height: 1.4;
+      color: var(--text-secondary);
+    }
+
+    .complexity {
+      text-align: right;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .complexity strong {
+      color: var(--text-primary);
+    }
+
+    .gutter {
+      width: 6px;
+      background-color: #222;
+      cursor: ew-resize;
+      z-index: 10;
+      transition: background-color 0.2s;
+    }
+
+    .gutter:hover,
+    .gutter.active {
+      background-color: var(--accent);
+    }
+
+    /* Right Pane (Code & Chat) */
+    .sidebar-right {
+      width: 380px;
+      min-width: 200px;
+      max-width: 800px;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--sidebar-bg);
+      min-height: 0;
+      min-width: 0;
+    }
+
+    .code-viewer {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+      background-color: #1a1a1a;
+      border-bottom: 2px solid #333;
+      min-height: 0;
+    }
+
+    .code-viewer h3 {
+      margin-top: 0;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .code-line {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      padding: 2px 5px;
+      border-radius: 3px;
+      white-space: pre-wrap;
+      transition: background-color 0.2s, color 0.1s;
+      color: #e0e0e0;
+    }
+
+    .code-line.active {
+      background-color: var(--accent);
+      color: #000;
+      font-weight: bold;
+    }
+
+    /* AI Chat Area */
+    .chat-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-alt);
+      min-height: 0;
+    }
+
+    .chat-header {
+      padding: 8px 15px;
+      background: #0f0f0f;
+      border-bottom: 1px solid #333;
+      font-size: 0.85rem;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    #aiStatus {
+      font-size: 0.75rem;
+      color: #9b59b6;
+      font-family: var(--font-mono);
+    }
+
+    .chat-history {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .msg {
+      font-size: 0.9rem;
+      line-height: 1.4;
+      padding: 8px 12px;
+      border-radius: 6px;
+      max-width: 90%;
+    }
+
+    .msg-user {
+      background-color: #333;
+      align-self: flex-end;
+      color: white;
+    }
+
+    .msg-ai {
+      background-color: rgba(155, 89, 182, 0.2);
+      align-self: flex-start;
+      color: #e0e0e0;
+      border-left: 3px solid #9b59b6;
+    }
+
+    .msg-sys {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #666;
+      align-self: center;
+    }
+
+    .chat-input-area {
+      padding: 10px;
+      border-top: 1px solid #333;
+      display: flex;
+      background: #0f0f0f;
+    }
+
+    .chat-input-area input {
+      flex: 1;
+      background: #1a1a1a;
+      border: 1px solid #444;
+      color: white;
+      padding: 8px;
+      border-radius: 4px;
+      outline: none;
+    }
+
+    .chat-input-area input:focus {
+      border-color: #9b59b6;
+    }
+
+    .chat-input-area button {
+      background: #9b59b6;
+      color: white;
+      border: none;
+      padding: 0 15px;
+      margin-left: 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: box-shadow 0.2s;
+    }
+
+    .chat-input-area button:hover:not(:disabled) {
+      box-shadow: 0 0 8px #9b59b6;
+    }
+
+    .chat-input-area button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .error-msg {
+      color: #e74c3c;
+      font-size: 0.8rem;
+      position: absolute;
+      margin-top: 55px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="sidebar">
+    <h2>Algorithms Developer</h2>
+
+    <div class="category">
+      <div class="category-title">Searching</div>
+      <button class="algo-btn active" data-algo="linear-search">Linear Search</button>
+      <button class="algo-btn" data-algo="binary-search">Binary Search</button>
+      <button class="algo-btn" data-algo="interpolation-search">Interpolation Search</button>
+    </div>
+
+    <div class="category">
+      <div class="category-title">Sorting</div>
+      <button class="algo-btn" data-algo="bubble-sort">Bubble Sort</button>
+      <button class="algo-btn" data-algo="selection-sort">Selection Sort</button>
+      <button class="algo-btn" data-algo="insertion-sort">Insertion Sort</button>
+      <button class="algo-btn" data-algo="quick-sort">Quick Sort</button>
+      <button class="algo-btn" data-algo="merge-sort">Merge Sort</button>
+    </div>
+
+    <div class="category">
+      <div class="category-title">Other</div>
+      <button class="algo-btn" data-algo="fibonacci-rec">Fibonacci (Recursion)</button>
+      <button class="algo-btn" data-algo="fibonacci-dp">Fibonacci (DP)</button>
+      <button class="algo-btn" data-algo="coin-change">Coin Change (Greedy)</button>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="controls">
+      <div class="input-group">
+        <label for="arrayInput">Array (Comma Separated)</label>
+        <input type="text" id="arrayInput" value="5, 3, 8, 1, 9, 2, 7, 4, 6" placeholder="e.g. 5, 3, 8, 1, 9">
+        <div id="arrayError" class="error-msg" style="display:none;">Invalid array input</div>
+      </div>
+      <div class="input-group" id="targetGroup">
+        <label for="targetInput">Target</label>
+        <input type="number" id="targetInput" value="7">
+      </div>
+      <div class="input-group">
+        <label for="speedSlider">Speed</label>
+        <input type="range" id="speedSlider" min="1" max="100" value="50">
+      </div>
+      <button id="runBtn" class="action-btn">Run Algorithm</button>
+    </div>
+
+    <div class="legend" id="colorLegend">
+      <div class="legend-item">
+        <div class="legend-color" style="background: var(--bar-default);"></div> Elements
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background: var(--bar-compare);"></div> Comparison
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background: var(--bar-swap);"></div> Swap / Insert
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background: var(--bar-sorted);"></div> Checked / Sorted
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background: var(--bar-target);"></div> Current Target
+      </div>
+    </div>
+
+    <div class="center-stage">
+      <div class="visualization-pane">
+        <div class="visualization" id="vizContainer"></div>
+        <div class="info-area">
+          <div class="description">
+            <h3 id="infoName">Linear Search</h3>
+            <p id="infoDesc">Sequentially checks each element of the list for the target value until a match is found or
+              until all the elements have been searched.</p>
+          </div>
+          <div class="complexity">
+            <div>Time Complexity: <strong id="infoTime">O(N)</strong></div>
+            <div>Space Complexity: <strong id="infoSpace">O(1)</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="gutter" id="vGutter"></div>
+
+      <div class="sidebar-right" id="rightPane">
+        <div class="code-viewer">
+          <h3>C++ Implementation</h3>
+          <div id="codeBlock"></div>
+        </div>
+        <div class="chat-box">
+          <div class="chat-header">
+            AI Chat Assistant
+            <span id="aiStatus">Ready to Initialize</span>
+          </div>
+          <div class="chat-history" id="chatHistory">
+            <!-- <div class="msg msg-sys">Initializing WebLLM will occur on your first message.</div> -->
+          </div>
+          <div class="chat-input-area">
+            <input type="text" id="chatInput" placeholder="Ask" />
+            <button id="chatClearBtn" style="background: #e74c3c; margin-left: 5px;">Clear</button>
+            <button id="chatSendBtn">Send</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { CreateMLCEngine } from "https://esm.run/@mlc-ai/web-llm";
+
+    /**
+     * State & Config
+     */
+    const COLORS = {
+      DEFAULT: 'var(--bar-default)',
+      COMPARE: 'var(--bar-compare)',
+      SWAP: 'var(--bar-swap)',
+      SORTED: 'var(--bar-sorted)',
+      TARGET: 'var(--bar-target)'
+    };
+
+    const algorithms = {
+      'linear-search': {
+        name: 'Linear Search', type: 'search', time: 'O(N)', space: 'O(1)', desc: 'Sequentially checks each element of the list for the target...',
+        code: [
+/*0*/ "int linearSearch(int arr[], int n, int target) {",
+/*1*/ "    for (int i = 0; i < n; i++) {",
+/*2*/ "        if (arr[i] == target) {",
+/*3*/ "            return i;",
+/*4*/ "        }",
+/*5*/ "    }",
+/*6*/ "    return -1;",
+/*7*/ "}"
+        ]
+      },
+      'binary-search': {
+        name: 'Binary Search', type: 'search', time: 'O(log N)', space: 'O(1)', desc: 'Finds the position of a target value within a sorted array...',
+        code: [
+/*0*/ "int binarySearch(int arr[], int n, int target) {",
+/*1*/ "    int l = 0, r = n - 1;",
+/*2*/ "    while (l <= r) {",
+/*3*/ "        int mid = l + (r - l) / 2;",
+/*4*/ "        if (arr[mid] == target)",
+/*5*/ "            return mid;",
+/*6*/ "        if (arr[mid] < target)",
+/*7*/ "            l = mid + 1;",
+/*8*/ "        else",
+/*9*/ "            r = mid - 1;",
+/*10*/"    }",
+/*11*/"    return -1;",
+/*12*/"}"
+        ]
+      },
+      'interpolation-search': {
+        name: 'Interpolation Search', type: 'search', time: 'O(log(log N))', space: 'O(1)', desc: 'Improves binary search for uniformly distributed sorted arrays...',
+        code: [
+/*0*/ "int interpolationSearch(int arr[], int n, int target) {",
+/*1*/ "    int low = 0, high = n - 1;",
+/*2*/ "    while (low <= high && target >= arr[low] && target <= arr[high]) {",
+/*3*/ "        if (low == high) {",
+/*4*/ "            if (arr[low] == target) return low;",
+/*5*/ "            return -1;",
+/*6*/ "        }",
+/*7*/ "        int pos = low + (((double)(high - low) / (arr[high] - arr[low])) * (target - arr[low]));",
+/*8*/ "        if (arr[pos] == target) return pos;",
+/*9*/ "        if (arr[pos] < target)",
+/*10*/"            low = pos + 1;",
+/*11*/"        else",
+/*12*/"            high = pos - 1;",
+/*13*/"    }",
+/*14*/"    return -1;",
+/*15*/"}"
+        ]
+      },
+      'bubble-sort': {
+        name: 'Bubble Sort', type: 'sort', time: 'O(N²)', space: 'O(1)', desc: 'Repeatedly steps through the list, compares adjacent elements and swaps them...',
+        code: [
+/*0*/ "void bubbleSort(int arr[], int n) {",
+/*1*/ "    for (int i = 0; i < n - 1; i++) {",
+/*2*/ "        bool swapped = false;",
+/*3*/ "        for (int j = 0; j < n - i - 1; j++) {",
+/*4*/ "            if (arr[j] > arr[j + 1]) {",
+/*5*/ "                swap(arr[j], arr[j + 1]);",
+/*6*/ "                swapped = true;",
+/*7*/ "            }",
+/*8*/ "        }",
+/*9*/ "        if (!swapped) break;",
+/*10*/"    }",
+/*11*/"}"
+        ]
+      },
+      'selection-sort': {
+        name: 'Selection Sort', type: 'sort', time: 'O(N²)', space: 'O(1)', desc: 'Repeatedly selects the smallest element from the unsorted region...',
+        code: [
+/*0*/ "void selectionSort(int arr[], int n) {",
+/*1*/ "    for (int i = 0; i < n - 1; i++) {",
+/*2*/ "        int minIdx = i;",
+/*3*/ "        for (int j = i + 1; j < n; j++) {",
+/*4*/ "            if (arr[j] < arr[minIdx]) {",
+/*5*/ "                minIdx = j;",
+/*6*/ "            }",
+/*7*/ "        }",
+/*8*/ "        if (minIdx != i) {",
+/*9*/ "            swap(arr[i], arr[minIdx]);",
+/*10*/"        }",
+/*11*/"    }",
+/*12*/"}"
+        ]
+      },
+      'insertion-sort': {
+        name: 'Insertion Sort', type: 'sort', time: 'O(N²)', space: 'O(1)', desc: 'Builds the final sorted array one item at a time...',
+        code: [
+/*0*/ "void insertionSort(int arr[], int n) {",
+/*1*/ "    for (int i = 1; i < n; i++) {",
+/*2*/ "        int key = arr[i];",
+/*3*/ "        int j = i - 1;",
+/*4*/ "        while (j >= 0 && arr[j] > key) {",
+/*5*/ "            arr[j + 1] = arr[j];",
+/*6*/ "            j = j - 1;",
+/*7*/ "        }",
+/*8*/ "        arr[j + 1] = key;",
+/*9*/ "    }",
+/*10*/"}"
+        ]
+      },
+      'quick-sort': {
+        name: 'Quick Sort', type: 'sort', time: 'O(N log N)', space: 'O(log N)', desc: 'A divide-and-conquer algorithm that selects a pivot...',
+        code: [
+/*0*/ "int partition(int arr[], int low, int high) {",
+/*1*/ "    int pivot = arr[high];",
+/*2*/ "    int i = (low - 1);",
+/*3*/ "    for (int j = low; j <= high - 1; j++) {",
+/*4*/ "        if (arr[j] < pivot) {",
+/*5*/ "            i++;",
+/*6*/ "            swap(arr[i], arr[j]);",
+/*7*/ "        }",
+/*8*/ "    }",
+/*9*/ "    swap(arr[i + 1], arr[high]);",
+/*10*/"    return (i + 1);",
+/*11*/"}",
+/*12*/"",
+/*13*/"void quickSort(int arr[], int low, int high) {",
+/*14*/"    if (low < high) {",
+/*15*/"        int pi = partition(arr, low, high);",
+/*16*/"        quickSort(arr, low, pi - 1);",
+/*17*/"        quickSort(arr, pi + 1, high);",
+/*18*/"    }",
+/*19*/"}"
+        ]
+      },
+      'merge-sort': {
+        name: 'Merge Sort', type: 'sort', time: 'O(N log N)', space: 'O(N)', desc: 'Divides the unsorted list into n sublists, each containing one element...',
+        code: [
+/*0*/ "void merge(int arr[], int l, int m, int r) {",
+/*1*/ "    int n1 = m - l + 1, n2 = r - m;",
+/*2*/ "    int L[n1], R[n2];",
+/*3*/ "    for (int i=0; i<n1; i++) L[i] = arr[l + i];",
+/*4*/ "    for (int j=0; j<n2; j++) R[j] = arr[m + 1 + j];",
+/*5*/ "    int i = 0, j = 0, k = l;",
+/*6*/ "    while (i < n1 && j < n2) {",
+/*7*/ "        if (L[i] <= R[j]) arr[k++] = L[i++];",
+/*8*/ "        else arr[k++] = R[j++];",
+/*9*/ "    }",
+/*10*/"    while (i < n1) arr[k++] = L[i++];",
+/*11*/"    while (j < n2) arr[k++] = R[j++];",
+/*12*/"}",
+/*13*/"",
+/*14*/"void mergeSort(int arr[], int l, int r) {",
+/*15*/"    if (l >= r) return;",
+/*16*/"    int m = l + (r - l) / 2;",
+/*17*/"    mergeSort(arr, l, m);",
+/*18*/"    mergeSort(arr, m + 1, r);",
+/*19*/"    merge(arr, l, m, r);",
+/*20*/"}"
+        ]
+      },
+      'fibonacci-rec': {
+        name: 'Fibonacci (Recursion)', type: 'other', time: 'O(2^N)', space: 'O(N)', desc: 'Computes the Nth Fibonacci number using naive recursion...',
+        code: [
+/*0*/ "int fibonacci(int n) {",
+/*1*/ "    if (n <= 1)",
+/*2*/ "        return n;",
+/*3*/ "    return fibonacci(n - 1) + fibonacci(n - 2);",
+/*4*/ "}"
+        ]
+      },
+      'fibonacci-dp': {
+        name: 'Fibonacci (Dynamic Programming)', type: 'other', time: 'O(N)', space: 'O(N)', desc: 'Computes the Nth Fibonacci number using a bottom-up DP table...',
+        code: [
+/*0*/ "int fibonacciDP(int n) {",
+/*1*/ "    if (n <= 1) return n;",
+/*2*/ "    int dp[n + 1];",
+/*3*/ "    dp[0] = 0;",
+/*4*/ "    dp[1] = 1;",
+/*5*/ "    for (int i = 2; i <= n; i++) {",
+/*6*/ "        dp[i] = dp[i - 1] + dp[i - 2];",
+/*7*/ "    }",
+/*8*/ "    return dp[n];",
+/*9*/ "}"
+        ]
+      },
+      'coin-change': {
+        name: 'Coin Change (Greedy)', type: 'other', time: 'O(N log N)', space: 'O(1)', desc: 'Finds minimum coins by greedily taking the largest denomination.',
+        code: [
+/*0*/ "void coinChange(vector<int>& coins, int target) {",
+/*1*/ "    sort(coins.rbegin(), coins.rend());",
+/*2*/ "    vector<int> result;",
+/*3*/ "    for (int i = 0; i < coins.size(); i++) {",
+/*4*/ "        while (target >= coins[i]) {",
+/*5*/ "            target -= coins[i];",
+/*6*/ "            result.push_back(coins[i]);",
+/*7*/ "        }",
+/*8*/ "    }",
+/*9*/ "}"
+        ]
+      }
+    };
+
+    let currentRunId = 0;
+    let currentAlgo = 'linear-search';
+    let isRunning = false;
+    let globalArray = [];
+
+    /** UI Element Refs */
+    const vizContainer = document.getElementById('vizContainer');
+    const arrayInput = document.getElementById('arrayInput');
+    const targetInput = document.getElementById('targetInput');
+    const targetGroup = document.getElementById('targetGroup');
+    const speedSlider = document.getElementById('speedSlider');
+    const runBtn = document.getElementById('runBtn');
+    const arrayError = document.getElementById('arrayError');
+    const infoName = document.getElementById('infoName');
+    const infoDesc = document.getElementById('infoDesc');
+    const infoTime = document.getElementById('infoTime');
+    const infoSpace = document.getElementById('infoSpace');
+    const codeBlock = document.getElementById('codeBlock');
+
+    const sleep = () => {
+      const speed = parseInt(speedSlider.value, 10);
+      const ms = 1010 - (speed * 10);
+      return new Promise(resolve => setTimeout(resolve, ms));
+    };
+
+    let currentActiveLine = -1;
+    function highlightLine(id) {
+      if (currentActiveLine !== -1) {
+        let prev = document.getElementById(`code-line-${currentActiveLine}`);
+        if (prev) prev.classList.remove('active');
+      }
+      let curr = document.getElementById(`code-line-${id}`);
+      if (curr) {
+        curr.classList.add('active');
+        curr.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+      currentActiveLine = id;
+    }
+
+    function renderCode(algoId) {
+      codeBlock.innerHTML = '';
+      const codeArray = algorithms[algoId].code;
+      codeArray.forEach((lineText, idx) => {
+        const div = document.createElement('div');
+        div.id = `code-line-${idx}`;
+        div.className = 'code-line';
+        div.textContent = lineText;
+        codeBlock.appendChild(div);
+      });
+    }
+
+    function updateInfo(algoId) {
+      const algo = algorithms[algoId];
+      if (!algo) return;
+      infoName.textContent = algo.name;
+      infoDesc.textContent = algo.desc;
+      infoTime.textContent = algo.time;
+      infoSpace.textContent = algo.space;
+
+      if (algo.type === 'sort') targetGroup.style.display = 'none';
+      else targetGroup.style.display = 'flex';
+
+      renderCode(algoId);
+    }
+
+    document.querySelectorAll('.algo-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (isRunning) return;
+        document.querySelectorAll('.algo-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentAlgo = btn.dataset.algo;
+        updateInfo(currentAlgo);
+        drawArray(getArray());
+      });
+    });
+
+    function getArray() {
+      const raw = arrayInput.value;
+      const parts = raw.split(',').map(s => s.trim()).filter(s => s !== '');
+      const arr = parts.map(Number);
+      if (arr.length === 0 || arr.some(isNaN)) {
+        arrayError.style.display = 'block';
+        return null;
+      }
+      arrayError.style.display = 'none';
+      return arr;
+    }
+
+    function drawArray(arr) {
+      vizContainer.innerHTML = '';
+      if (!arr) return;
+      const maxVal = Math.max(...arr, 1);
+      const maxHeight = 300;
+
+      arr.forEach((val, idx) => {
+        const barContainer = document.createElement('div');
+        barContainer.className = 'bar-container';
+        barContainer.id = `bar-cont-${idx}`;
+
+        const bar = document.createElement('div');
+        bar.className = 'bar';
+        bar.id = `bar-${idx}`;
+        const h = Math.max((val / maxVal) * maxHeight, 20);
+        bar.style.height = `${h}px`;
+
+        const label = document.createElement('div');
+        label.className = 'bar-val';
+        label.id = `bar-val-${idx}`;
+        label.textContent = val;
+
+        barContainer.appendChild(bar);
+        barContainer.appendChild(label);
+        vizContainer.appendChild(barContainer);
+      });
+    }
+
+    function setBarColor(idx, color) {
+      const bar = document.getElementById(`bar-${idx}`);
+      if (bar) bar.style.backgroundColor = color;
+    }
+    function setBarHeightAndVal(idx, val, maxVal) {
+      const bar = document.getElementById(`bar-${idx}`);
+      const label = document.getElementById(`bar-val-${idx}`);
+      if (bar && label) {
+        const maxHeight = 300;
+        const h = Math.max((val / maxVal) * maxHeight, 20);
+        bar.style.height = `${h}px`;
+        label.textContent = val;
+      }
+    }
+    async function visuallySwap(idx1, idx2, arr) {
+      setBarColor(idx1, COLORS.SWAP);
+      setBarColor(idx2, COLORS.SWAP);
+      await sleep();
+      let temp = arr[idx1];
+      arr[idx1] = arr[idx2];
+      arr[idx2] = temp;
+      const maxVal = Math.max(...arr, 1);
+      setBarHeightAndVal(idx1, arr[idx1], maxVal);
+      setBarHeightAndVal(idx2, arr[idx2], maxVal);
+      await sleep();
+      setBarColor(idx1, COLORS.DEFAULT);
+      setBarColor(idx2, COLORS.DEFAULT);
+    }
+
+    /** ===== ALGORITHMS ===== */
+    async function linearSearch(arr, runId, target) {
+      drawArray(arr); highlightLine(0); await sleep();
+      for (let i = 0; i < arr.length; i++) {
+        if (currentRunId !== runId) return;
+        highlightLine(1); await sleep();
+        setBarColor(i, COLORS.COMPARE);
+        highlightLine(2); await sleep();
+        if (arr[i] === target) {
+          setBarColor(i, COLORS.SORTED);
+          highlightLine(3); await sleep();
+          return;
+        }
+        setBarColor(i, COLORS.DEFAULT);
+      }
+      highlightLine(6); await sleep();
+    }
+
+    async function binarySearch(arr, runId, target) {
+      arr.sort((a, b) => a - b); drawArray(arr);
+      highlightLine(0); await sleep();
+      let l = 0, r = arr.length - 1;
+      highlightLine(1); await sleep();
+      while (l <= r) {
+        if (currentRunId !== runId) return;
+        highlightLine(2); await sleep();
+        let mid = Math.floor((l + r) / 2);
+        setBarColor(mid, COLORS.TARGET);
+        highlightLine(3); await sleep();
+        highlightLine(4); await sleep();
+        if (arr[mid] === target) {
+          setBarColor(mid, COLORS.SORTED);
+          highlightLine(5); await sleep(); return;
+        }
+        highlightLine(6); await sleep();
+        if (arr[mid] < target) {
+          for (let i = l; i <= mid; i++) setBarColor(i, '#333');
+          l = mid + 1;
+          highlightLine(7); await sleep();
+        } else {
+          for (let i = mid; i <= r; i++) setBarColor(i, '#333');
+          r = mid - 1;
+          highlightLine(9); await sleep();
+        }
+        setBarColor(mid, '#333');
+      }
+      highlightLine(11); await sleep();
+    }
+
+    async function interpolationSearch(arr, runId, target) {
+      arr.sort((a, b) => a - b); drawArray(arr);
+      highlightLine(0); await sleep();
+      let low = 0, high = arr.length - 1;
+      highlightLine(1); await sleep();
+      while (low <= high && target >= arr[low] && target <= arr[high]) {
+        if (currentRunId !== runId) return;
+        highlightLine(2); await sleep();
+        highlightLine(3); await sleep();
+        if (low === high) {
+          highlightLine(4); await sleep();
+          if (arr[low] === target) { setBarColor(low, COLORS.SORTED); return; }
+          highlightLine(5); await sleep(); return;
+        }
+        let pos = low + Math.floor(((high - low) / (arr[high] - arr[low])) * (target - arr[low]));
+        setBarColor(pos, COLORS.TARGET);
+        highlightLine(7); await sleep();
+        highlightLine(8); await sleep();
+        if (arr[pos] === target) { setBarColor(pos, COLORS.SORTED); return; }
+        highlightLine(9); await sleep();
+        if (arr[pos] < target) {
+          for (let i = low; i <= pos; i++) setBarColor(i, '#333');
+          low = pos + 1; highlightLine(10); await sleep();
+        } else {
+          for (let i = pos; i <= high; i++) setBarColor(i, '#333');
+          high = pos - 1; highlightLine(12); await sleep();
+        }
+      }
+      highlightLine(14); await sleep();
+    }
+
+    async function bubbleSort(arr, runId) {
+      drawArray(arr); highlightLine(0); await sleep();
+      const n = arr.length;
+      for (let i = 0; i < n - 1; i++) {
+        highlightLine(1); await sleep();
+        let swapped = false; highlightLine(2); await sleep();
+        for (let j = 0; j < n - i - 1; j++) {
+          if (currentRunId !== runId) return;
+          highlightLine(3); await sleep();
+          setBarColor(j, COLORS.COMPARE); setBarColor(j + 1, COLORS.COMPARE);
+          highlightLine(4); await sleep();
+          if (arr[j] > arr[j + 1]) {
+            highlightLine(5);
+            await visuallySwap(j, j + 1, arr);
+            swapped = true; highlightLine(6); await sleep();
+          } else {
+            setBarColor(j, COLORS.DEFAULT); setBarColor(j + 1, COLORS.DEFAULT);
+          }
+        }
+        setBarColor(n - i - 1, COLORS.SORTED);
+        highlightLine(9); await sleep();
+        if (!swapped) break;
+      }
+      for (let i = 0; i < n; i++) setBarColor(i, COLORS.SORTED);
+      highlightLine(11); await sleep();
+    }
+
+    async function selectionSort(arr, runId) {
+      drawArray(arr); highlightLine(0); await sleep();
+      const n = arr.length;
+      for (let i = 0; i < n - 1; i++) {
+        highlightLine(1); await sleep();
+        let minIdx = i; setBarColor(minIdx, COLORS.TARGET);
+        highlightLine(2); await sleep();
+        for (let j = i + 1; j < n; j++) {
+          if (currentRunId !== runId) return;
+          highlightLine(3); await sleep();
+          setBarColor(j, COLORS.COMPARE);
+          highlightLine(4); await sleep();
+          if (arr[j] < arr[minIdx]) {
+            setBarColor(minIdx, COLORS.DEFAULT);
+            minIdx = j; setBarColor(minIdx, COLORS.TARGET);
+            highlightLine(5); await sleep();
+          } else { setBarColor(j, COLORS.DEFAULT); }
+        }
+        highlightLine(8); await sleep();
+        if (minIdx !== i) {
+          highlightLine(9);
+          await visuallySwap(i, minIdx, arr);
+        }
+        setBarColor(minIdx, COLORS.DEFAULT); setBarColor(i, COLORS.SORTED);
+      }
+      setBarColor(n - 1, COLORS.SORTED);
+      highlightLine(12); await sleep();
+    }
+
+    async function insertionSort(arr, runId) {
+      drawArray(arr); highlightLine(0); await sleep();
+      const n = arr.length; setBarColor(0, COLORS.SORTED);
+      for (let i = 1; i < n; i++) {
+        highlightLine(1); await sleep();
+        let key = arr[i]; highlightLine(2); await sleep();
+        let j = i - 1; highlightLine(3); await sleep();
+        setBarColor(i, COLORS.TARGET);
+        highlightLine(4); await sleep();
+        while (j >= 0 && arr[j] > key) {
+          if (currentRunId !== runId) return;
+          setBarColor(j, COLORS.COMPARE);
+          highlightLine(5); await sleep();
+          arr[j + 1] = arr[j];
+          const maxVal = Math.max(...arr, 1);
+          setBarHeightAndVal(j + 1, arr[j + 1], maxVal);
+          setBarColor(j, COLORS.SORTED); setBarColor(j + 1, COLORS.SORTED);
+          j = j - 1; highlightLine(6); await sleep();
+          highlightLine(4); await sleep();
+        }
+        highlightLine(8); await sleep();
+        arr[j + 1] = key;
+        const maxVal = Math.max(...arr, 1);
+        setBarHeightAndVal(j + 1, arr[j + 1], maxVal);
+        for (let k = 0; k <= i; k++) setBarColor(k, COLORS.SORTED);
+      }
+      highlightLine(10); await sleep();
+    }
+
+    async function partition(arr, low, high, runId) {
+      highlightLine(0); await sleep();
+      let pivot = arr[high]; setBarColor(high, COLORS.TARGET);
+      highlightLine(1); await sleep();
+      let i = low - 1; highlightLine(2); await sleep();
+
+      for (let j = low; j <= high - 1; j++) {
+        if (currentRunId !== runId) return;
+        highlightLine(3); await sleep();
+        setBarColor(j, COLORS.COMPARE);
+        highlightLine(4); await sleep();
+        if (arr[j] < pivot) {
+          i++; highlightLine(5); await sleep();
+          highlightLine(6); await visuallySwap(i, j, arr);
+        } else {
+          setBarColor(j, COLORS.DEFAULT);
+        }
+      }
+      highlightLine(9); await visuallySwap(i + 1, high, arr);
+      setBarColor(high, COLORS.DEFAULT);
+      highlightLine(10); await sleep(); return i + 1;
+    }
+    async function quickSortHelper(arr, low, high, runId) {
+      highlightLine(13); await sleep();
+      highlightLine(14); await sleep();
+      if (low < high) {
+        if (currentRunId !== runId) return;
+        highlightLine(15); await sleep();
+        let pi = await partition(arr, low, high, runId);
+        setBarColor(pi, COLORS.SORTED);
+        highlightLine(16); await sleep();
+        await quickSortHelper(arr, low, pi - 1, runId);
+        highlightLine(17); await sleep();
+        await quickSortHelper(arr, pi + 1, high, runId);
+      } else if (low === high) { setBarColor(low, COLORS.SORTED); }
+    }
+    async function quickSort(arr, runId) {
+      drawArray(arr); await quickSortHelper(arr, 0, arr.length - 1, runId);
+      for (let i = 0; i < arr.length; i++) setBarColor(i, COLORS.SORTED);
+    }
+
+
+    async function merge(arr, l, m, r, runId) {
+      highlightLine(0); await sleep();
+      let n1 = m - l + 1, n2 = r - m; highlightLine(1); await sleep();
+      let L = new Array(n1), R = new Array(n2); highlightLine(2); await sleep();
+      highlightLine(3); await sleep(); for (let i = 0; i < n1; i++) L[i] = arr[l + i];
+      highlightLine(4); await sleep(); for (let j = 0; j < n2; j++) R[j] = arr[m + 1 + j];
+      let i = 0, j = 0, k = l; highlightLine(5); await sleep();
+
+      highlightLine(6); await sleep();
+      while (i < n1 && j < n2) {
+        if (currentRunId !== runId) return;
+        setBarColor(k, COLORS.COMPARE);
+        highlightLine(7); await sleep();
+        if (L[i] <= R[j]) { arr[k++] = L[i++]; }
+        else { highlightLine(8); await sleep(); arr[k++] = R[j++]; }
+        const maxVal = Math.max(...arr, 1);
+        setBarHeightAndVal(k - 1, arr[k - 1], maxVal);
+        setBarColor(k - 1, COLORS.SORTED);
+        highlightLine(6); await sleep();
+      }
+      highlightLine(10); await sleep();
+      while (i < n1) { if (currentRunId !== runId) return; arr[k++] = L[i++]; setBarHeightAndVal(k - 1, arr[k - 1], Math.max(...arr, 1)); setBarColor(k - 1, COLORS.SORTED); await sleep(); }
+      highlightLine(11); await sleep();
+      while (j < n2) { if (currentRunId !== runId) return; arr[k++] = R[j++]; setBarHeightAndVal(k - 1, arr[k - 1], Math.max(...arr, 1)); setBarColor(k - 1, COLORS.SORTED); await sleep(); }
+      highlightLine(12); await sleep();
+    }
+
+    async function mergeSortHelper(arr, l, r, runId) {
+      highlightLine(14); await sleep();
+      highlightLine(15); await sleep();
+      if (l >= r) return;
+      highlightLine(16); await sleep();
+      let m = l + Math.floor((r - l) / 2);
+      highlightLine(17); await sleep(); await mergeSortHelper(arr, l, m, runId);
+      highlightLine(18); await sleep(); await mergeSortHelper(arr, m + 1, r, runId);
+      highlightLine(19); await sleep(); await merge(arr, l, m, r, runId);
+    }
+    async function mergeSort(arr, runId) {
+      drawArray(arr); await mergeSortHelper(arr, 0, arr.length - 1, runId);
+      for (let i = 0; i < arr.length; i++) setBarColor(i, COLORS.SORTED);
+    }
+
+
+    async function fibonacciRec(runId, target) {
+      let n = target > 15 ? 15 : target; vizContainer.innerHTML = '';
+      let fibArr = [];
+
+      async function helper(k) {
+        highlightLine(0); await sleep();
+        highlightLine(1); await sleep();
+        if (k <= 1) { highlightLine(2); await sleep(); return k; }
+        highlightLine(3); await sleep();
+        let a = await helper(k - 1); if (currentRunId !== runId) return;
+        let b = await helper(k - 2);
+        return a + b;
+      }
+
+      fibArr.push(0); if (n >= 1) fibArr.push(1);
+      drawArray(fibArr); const maxValRef = [Math.max(...fibArr, 1)];
+
+      for (let i = 2; i <= n; i++) {
+        if (currentRunId !== runId) return;
+        let val = await helper(i); fibArr.push(val);
+        const barContainer = document.createElement('div');
+        barContainer.className = 'bar-container';
+        const bar = document.createElement('div'); bar.className = 'bar'; bar.id = `bar-${i}`;
+        const label = document.createElement('div'); label.className = 'bar-val'; label.id = `bar-val-${i}`;
+        label.textContent = val;
+        barContainer.appendChild(bar); barContainer.appendChild(label); vizContainer.appendChild(barContainer);
+        maxValRef[0] = val;
+        for (let j = 0; j <= i; j++) setBarHeightAndVal(j, fibArr[j], maxValRef[0]);
+        setBarColor(i, COLORS.TARGET); await sleep(); setBarColor(i, COLORS.SORTED);
+      }
+    }
+
+    async function fibonacciDP(runId, target) {
+      let n = target > 50 ? 50 : target; vizContainer.innerHTML = '';
+      let DP = new Array(n + 1).fill(0);
+
+      for (let i = 0; i <= n; i++) {
+        const barContainer = document.createElement('div'); barContainer.className = 'bar-container';
+        const bar = document.createElement('div'); bar.className = 'bar'; bar.id = `bar-${i}`; bar.style.height = '20px';
+        const label = document.createElement('div'); label.className = 'bar-val'; label.id = `bar-val-${i}`; label.textContent = '0';
+        barContainer.appendChild(bar); barContainer.appendChild(label); vizContainer.appendChild(barContainer);
+      }
+
+      highlightLine(0); await sleep();
+      highlightLine(1); await sleep();
+      DP[0] = 0; setBarColor(0, COLORS.SORTED); await sleep();
+      if (n >= 1) {
+        DP[1] = 1; setBarHeightAndVal(1, 1, 1); setBarColor(1, COLORS.SORTED); await sleep();
+      }
+      highlightLine(2); await sleep();
+      highlightLine(3); await sleep();
+      highlightLine(4); await sleep();
+
+      let maxVal = 1; highlightLine(5); await sleep();
+      for (let i = 2; i <= n; i++) {
+        if (currentRunId !== runId) return;
+        setBarColor(i - 1, COLORS.COMPARE); setBarColor(i - 2, COLORS.COMPARE); await sleep();
+
+        highlightLine(6); await sleep();
+        DP[i] = DP[i - 1] + DP[i - 2]; maxVal = DP[i];
+        for (let j = 1; j <= i; j++) { setBarHeightAndVal(j, DP[j], maxVal); }
+
+        setBarColor(i - 1, COLORS.SORTED); setBarColor(i - 2, COLORS.SORTED);
+        setBarColor(i, COLORS.TARGET); await sleep(); setBarColor(i, COLORS.SORTED);
+        highlightLine(5); await sleep();
+      }
+      highlightLine(8); await sleep();
+    }
+
+    async function coinChangeGreedy(arr, runId, target) {
+      arr.sort((a, b) => b - a); drawArray(arr);
+      let amount = target; let resultCoins = [];
+      highlightLine(0); await sleep();
+      highlightLine(1); await sleep();
+      highlightLine(2); await sleep();
+      highlightLine(3); await sleep();
+
+      for (let i = 0; i < arr.length; i++) {
+        if (currentRunId !== runId) return;
+        setBarColor(i, COLORS.TARGET);
+
+        highlightLine(4); await sleep();
+        while (amount >= arr[i]) {
+          if (currentRunId !== runId) return;
+          highlightLine(5); await sleep();
+          amount -= arr[i];
+          highlightLine(6); await sleep();
+          resultCoins.push(arr[i]);
+          setBarColor(i, COLORS.COMPARE);
+          await sleep(); setBarColor(i, COLORS.TARGET);
+          highlightLine(4); await sleep();
+        }
+        setBarColor(i, COLORS.SORTED);
+        highlightLine(3); await sleep();
+      }
+      highlightLine(9); await sleep();
+    }
+
+
+    /** Action Runners */
+    runBtn.addEventListener('click', async () => {
+      const arr = getArray(); if (!arr) return;
+      const target = targetInput.value ? Number(targetInput.value) : 0;
+
+      isRunning = true; runBtn.disabled = true;
+      document.querySelectorAll('.algo-btn').forEach(b => b.disabled = true);
+      currentActiveLine = -1;
+      const els = document.querySelectorAll('.code-line.active');
+      els.forEach(el => el.classList.remove('active'));
+
+      currentRunId++; const id = currentRunId;
+
+      try {
+        switch (currentAlgo) {
+          case 'linear-search': await linearSearch(arr, id, target); break;
+          case 'binary-search': await binarySearch(arr, id, target); break;
+          case 'interpolation-search': await interpolationSearch(arr, id, target); break;
+          case 'bubble-sort': await bubbleSort(arr, id); break;
+          case 'selection-sort': await selectionSort(arr, id); break;
+          case 'insertion-sort': await insertionSort(arr, id); break;
+          case 'quick-sort': await quickSort(arr, id); break;
+          case 'merge-sort': await mergeSort(arr, id); break;
+          case 'fibonacci-rec': await fibonacciRec(id, target); break;
+          case 'fibonacci-dp': await fibonacciDP(id, target); break;
+          case 'coin-change': await coinChangeGreedy(arr, id, target); break;
+        }
+      } catch (e) { console.error(e); }
+
+      if (currentRunId === id) {
+        isRunning = false; runBtn.disabled = false;
+        document.querySelectorAll('.algo-btn').forEach(b => b.disabled = false);
+      }
+    });
+
+
+    /** === WEBLLM CHAT INTEGRATION === */
+    let localEngine = null;
+    let chatMessages = [
+      { role: "system", content: "You are a concise algorithm assistant. The user is utilizing a step-by-step sorting/searching application. Keep your responses incredibly concise to fit in a small floating chatbox (no more than 3-4 short sentences)." }
+    ];
+
+    const chatSendBtn = document.getElementById('chatSendBtn');
+    const chatClearBtn = document.getElementById('chatClearBtn');
+    const chatInput = document.getElementById('chatInput');
+    const chatHistoryBox = document.getElementById('chatHistory');
+    const aiStatus = document.getElementById('aiStatus');
+
+    chatClearBtn.addEventListener('click', () => {
+      chatMessages = [
+        { role: "system", content: "You are a concise algorithm assistant. The user is utilizing a step-by-step sorting/searching application. Keep your responses incredibly concise to fit in a small floating chatbox (no more than 3-4 short sentences)." }
+      ];
+      chatHistoryBox.innerHTML = '';
+      chatInput.value = '';
+    });
+
+    function addChatMessage(role, text) {
+      const div = document.createElement('div');
+      div.className = `msg msg-${role}`;
+      div.innerHTML = text.replace(/\n/g, "<br>");
+      chatHistoryBox.appendChild(div);
+      chatHistoryBox.scrollTop = chatHistoryBox.scrollHeight;
+    }
+
+    chatInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') chatSendBtn.click();
+    });
+
+    chatSendBtn.addEventListener('click', async () => {
+      const text = chatInput.value.trim();
+      if (!text) return;
+      chatInput.value = '';
+
+      addChatMessage('user', text);
+      chatMessages.push({ role: "user", content: text });
+
+      chatSendBtn.disabled = true;
+      chatInput.disabled = true;
+
+      try {
+        if (!localEngine) {
+          aiStatus.style.color = '#e74c3c';
+          const initProgressCallback = (initProgress) => {
+            aiStatus.textContent = `Downloading AI... ${Math.round(initProgress.progress * 100)}%`;
+          };
+          localEngine = await CreateMLCEngine("Llama-3.2-1B-Instruct-q4f32_1-MLC", {
+            initProgressCallback: initProgressCallback
+          });
+          aiStatus.textContent = 'AI Online (WebGPU)';
+          aiStatus.style.color = 'var(--bar-sorted)';
+        } else {
+          aiStatus.textContent = 'Generating...';
+        }
+
+        const reply = await localEngine.chat.completions.create({
+          messages: chatMessages,
+          temperature: 0.7,
+          max_tokens: 200
+        });
+
+        const aiRes = reply.choices[0].message.content;
+        chatMessages.push({ role: 'assistant', content: aiRes });
+        addChatMessage('ai', aiRes);
+        aiStatus.textContent = 'AI Online (WebGPU)';
+
+      } catch (error) {
+        console.error(error);
+        addChatMessage('sys', `Error: ${error.message} (Requires WebGPU enabled browser like Chrome)`);
+        aiStatus.textContent = 'Offline/Error';
+      }
+
+      chatSendBtn.disabled = false;
+      chatInput.disabled = false;
+      chatInput.focus();
+    });
+
+
+    // Init
+    updateInfo(currentAlgo);
+    drawArray(getArray());
+
+    /** Dragging Logic (Split Pane) */
+    const rightPane = document.getElementById('rightPane');
+    const vGutter = document.getElementById('vGutter');
+    let isResizing = false;
+
+    vGutter.addEventListener('mousedown', (e) => {
+      isResizing = true;
+      vGutter.classList.add('active');
+      document.body.style.cursor = 'ew-resize';
+      e.preventDefault();
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isResizing) return;
+      let newWidth = document.body.clientWidth - e.clientX;
+      if (newWidth < 200) newWidth = 200;
+      if (newWidth > 800) newWidth = 800;
+      rightPane.style.width = newWidth + 'px';
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (isResizing) {
+        isResizing = false;
+        vGutter.classList.remove('active');
+        document.body.style.cursor = 'default';
+      }
+    });
+
+  </script>
+</body>
+
+</html>
