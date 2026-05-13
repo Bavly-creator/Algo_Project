@@ -124,8 +124,14 @@ None at the moment. Please report any issues you find!
 
 For questions or issues, please open an issue on GitHub or contact the maintainer.
 
+## 🌐 Languages
+
+This project is built with the following languages:
+
+- **HTML5**: Markup structure
+- **CSS3**: Styling and animations
+- **JavaScript**: Algorithm implementation and interactivity
+
 ---
 
 **Happy Learning! 🎉**
-
-*Made with ❤️ by Bavly*
